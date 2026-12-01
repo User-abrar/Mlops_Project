@@ -69,6 +69,16 @@ def evaluate(model, X_test, y_test, noms_classes):
     evaluate_model(model, X_test, y_test, noms_classes)
 
 
+@task
+def lancer_api():
+    run(f"{PY} -m uvicorn app:app --host 0.0.0.0 --port 8000")
+
+
+@flow(name="api")
+def api_flow():
+    lancer_api()
+
+
 @flow(name="code")
 def code_flow():
     install_deps()
@@ -103,7 +113,7 @@ def all_flow():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--flow", default="all", choices=["all", "train", "evaluate", "code"]
+        "--flow", default="all", choices=["all", "train", "evaluate", "code", "api"]
     )
     args = parser.parse_args()
     flows = {
@@ -111,5 +121,6 @@ if __name__ == "__main__":
         "train": train_flow,
         "evaluate": evaluate_flow,
         "code": code_flow,
+        "api": api_flow,
     }
     flows[args.flow]()
