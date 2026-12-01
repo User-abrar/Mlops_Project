@@ -3,3 +3,6 @@ __pycache__/
 repo_clone/
 .pytest_cache/
 .ipynb_checkpoints/
+mlruns/
+mlartifacts/
+mlflow.db

@@ -12,7 +12,7 @@ PY = sys.executable
 FILES = "model_pipeline.py main.py pipeline_prefect.py"
 DATA = "diabetic_data.csv"
 MODEL = "model.joblib"
-N_ITER = 15
+N_ITER = 5
 
 
 def run(cmd):
@@ -79,6 +79,19 @@ def api_flow():
     lancer_api()
 
 
+@task
+def lancer_mlflow():
+    run(
+        f"{PY} -m mlflow ui --backend-store-uri sqlite:///mlflow.db "
+        "--host 0.0.0.0 --port 5000"
+    )
+
+
+@flow(name="mlflow")
+def mlflow_flow():
+    lancer_mlflow()
+
+
 @flow(name="code")
 def code_flow():
     install_deps()
@@ -113,7 +126,7 @@ def all_flow():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--flow", default="all", choices=["all", "train", "evaluate", "code", "api"]
+        "--flow", default="all", choices=["all", "train", "evaluate", "code", "api", "mlflow"]
     )
     args = parser.parse_args()
     flows = {
@@ -122,5 +135,6 @@ if __name__ == "__main__":
         "evaluate": evaluate_flow,
         "code": code_flow,
         "api": api_flow,
+        "mlflow": mlflow_flow,
     }
     flows[args.flow]()

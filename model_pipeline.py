@@ -5,6 +5,8 @@ Jeu de données : Diabetes 130-US Hospitals (diabetic_data.csv)
 """
 
 import joblib
+import mlflow
+import mlflow.xgboost
 import pandas as pd
 import xgboost as xgb
 from sklearn.preprocessing import LabelEncoder
@@ -16,6 +18,15 @@ from sklearn.metrics import (
     confusion_matrix,
     classification_report,
 )
+
+MLFLOW_URI = "http://127.0.0.1:5000"
+EXPERIMENT = "Diabetes_Readmission"
+
+
+def setup_mlflow():
+    """Configure MLflow : serveur de suivi et expérience."""
+    mlflow.set_tracking_uri(MLFLOW_URI)
+    mlflow.set_experiment(EXPERIMENT)
 
 
 def groupe_diagnostic(code):
@@ -126,9 +137,16 @@ def train_model(X_train, y_train, n_iter=15, cv=3, random_state=42):
         n_jobs=-1,
         random_state=random_state,
     )
-    search.fit(X_train, y_train)
-    print("Meilleurs paramètres :", search.best_params_)
-    print("Accuracy (validation croisée) : {:.3f}".format(search.best_score_))
+    setup_mlflow()
+    with mlflow.start_run(run_name="train"):
+        search.fit(X_train, y_train)
+        print("Meilleurs paramètres :", search.best_params_)
+        print("Accuracy (validation croisée) : {:.3f}".format(search.best_score_))
+        mlflow.log_params(search.best_params_)
+        mlflow.log_param("n_iter", n_iter)
+        mlflow.log_param("cv", cv)
+        mlflow.log_metric("cv_accuracy", float(search.best_score_))
+        mlflow.xgboost.log_model(search.best_estimator_, name="model")
     return search.best_estimator_
 
 
@@ -147,6 +165,45 @@ def evaluate_model(model, X_test, y_test, noms_classes):
         "f1_macro": f1_score(y_test, y_pred, average="macro"),
         "auc_ovr": roc_auc_score(y_test, y_proba, multi_class="ovr"),
     }
+    setup_mlflow()
+    with mlflow.start_run(run_name="evaluate"):
+        mlflow.log_metrics({k: float(v) for k, v in resultats.items()})
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from sklearn.metrics import ConfusionMatrixDisplay
+
+        ConfusionMatrixDisplay.from_predictions(
+            y_test, y_pred, display_labels=noms_classes
+        )
+        plt.savefig("confusion_matrix.png")
+        plt.close()
+        mlflow.log_artifact("confusion_matrix.png")
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from sklearn.metrics import ConfusionMatrixDisplay
+
+        ConfusionMatrixDisplay.from_predictions(
+            y_test, y_pred, display_labels=noms_classes
+        )
+        plt.savefig("confusion_matrix.png")
+        plt.close()
+        mlflow.log_artifact("confusion_matrix.png")
+        import matplotlib
+
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        from sklearn.metrics import ConfusionMatrixDisplay
+
+        ConfusionMatrixDisplay.from_predictions(
+            y_test, y_pred, display_labels=noms_classes
+        )
+        plt.savefig("confusion_matrix.png")
+        plt.close()
+        mlflow.log_artifact("confusion_matrix.png")
     print("Accuracy :", round(resultats["accuracy"], 3))
     print("F1 macro :", round(resultats["f1_macro"], 3))
     print("AUC (OvR):", round(resultats["auc_ovr"], 3))
