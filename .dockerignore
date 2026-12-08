@@ -1,0 +1,15 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.git/
+.ipynb_checkpoints/
+*.ipynb
+.env
+*.bak
+*.bak2
+diabetic_data.csv
+IDS_mapping.csv
+mlflow.db
+mlartifacts/
+confusion_matrix.png

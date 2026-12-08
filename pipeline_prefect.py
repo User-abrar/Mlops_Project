@@ -123,10 +123,49 @@ def all_flow():
     evaluate(model, X_test, y_test, noms)
 
 
+
+# ===== PARTIE CD : Docker =====
+DOCKER_USER = "abrarr23"
+IMAGE_NAME = "abrar_abidi_4ds9_mlops"
+VERSION = "1.0"
+REMOTE_TAG = f"{DOCKER_USER}/{IMAGE_NAME}:{VERSION}"
+CONTAINER_NAME = "api_mlops"
+
+
+@task(name="Docker - Build")
+def docker_build():
+    run(f"docker build -t {IMAGE_NAME} .")
+
+
+@task(name="Docker - Tag")
+def docker_tag():
+    run(f"docker tag {IMAGE_NAME} {REMOTE_TAG}")
+
+
+@task(name="Docker - Push", retries=2, retry_delay_seconds=10)
+def docker_push():
+    # nécessite d'avoir fait "docker login" au préalable
+    run(f"docker push {REMOTE_TAG}")
+
+
+@task(name="Docker - Run")
+def docker_run():
+    subprocess.run(["docker", "rm", "-f", CONTAINER_NAME], check=False)
+    run(f"docker run -d -p 8000:8000 --name {CONTAINER_NAME} {IMAGE_NAME}")
+
+
+@flow(name="cd")
+def cd_flow():
+    docker_build()
+    docker_tag()
+    docker_push()
+    docker_run()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--flow", default="all", choices=["all", "train", "evaluate", "code", "api", "mlflow"]
+        "--flow", default="all", choices=["all", "train", "evaluate", "code", "api", "mlflow", "cd"]
     )
     args = parser.parse_args()
     flows = {
@@ -136,5 +175,6 @@ if __name__ == "__main__":
         "code": code_flow,
         "api": api_flow,
         "mlflow": mlflow_flow,
+        "cd": cd_flow,
     }
     flows[args.flow]()
